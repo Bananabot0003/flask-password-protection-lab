@@ -13,16 +13,30 @@ class User(db.Model):
     # Build method to protect password_hash property
     @hybrid_property
     def password_hash(self):
-        pass
+        raise AttributeError("Password hashes cannot be accessed directly.")
 
-    # Build method to set password hash property using bcrypt.generate_password_hash()
     @password_hash.setter
     def password_hash(self, password):
-        pass
+        if not isinstance(password, str) or not password:
+            raise ValueError("Password is required.")
 
-    # Build authenticate method that uses bcrypt.check_password_hash()
+        if len(password.encode("utf-8")) > 72:
+            raise ValueError("Password exceeds bcrypt's 72-byte limit.")
+
+        self._password_hash = bcrypt.generate_password_hash(
+            password
+        ).decode("utf-8")
+
     def authenticate(self, password):
-        pass
+        if not isinstance(password, str) or not self._password_hash:
+            return False
+
+        if len(password.encode("utf-8")) > 72:
+            return False
+
+        return bcrypt.check_password_hash(
+            self._password_hash, password
+        )
 
     def __repr__(self):
         return f'User {self.username}, ID: {self.id}'
